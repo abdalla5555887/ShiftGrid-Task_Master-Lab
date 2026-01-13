@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShiftGrid_Task_Master Lab</title>
+    <style>
+        :root {
+            --primary: #27ae60;
+            --secondary: #1a5276;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --light: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+
+        h1 {
+            color: var(--secondary);
+            text-align: center;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 15px;
+            margin-top: 0;
+        }
+
+        /* الجدول */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 5px;
+            table-layout: fixed;
+            margin-bottom: 30px;
+        }
+
+        th, td {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            text-align: center;
+            padding: 12px 5px;
+            font-size: 13px;
+            min-height: 70px;
+            vertical-align: middle;
+            transition: all 0.2s;
+        }
+
+        th {
+            background-color: var(--primary);
+            color: white;
+            font-weight: bold;
+        }
+
+        .day-header {
+            background-color: var(--secondary);
+            color: white;
+            width: 90px;
+        }
+
+        .worker-cell {
+            background-color: #ffffff;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.5;
+        }
+
+        /* تحديد الخلية */
+        .selected-cell {
+            border: 3px solid var(--danger) !important;
+            box-shadow: 0 0 10px rgba(231, 76, 60, 0.2);
+            background-color: #fff5f5;
+        }
+
+        /* لوحة التحكم */
+        .dashboard {
+            background-color: var(--light);
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label { font-weight: bold; color: var(--secondary); }
+
+        select, input[type="text"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            min-width: 150px;
+        }
+
+        /* باليتة العمال */
+        .worker-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .worker-btn {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            background: white;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .worker-btn.active {
+            transform: scale(1.05);
+            border-color: #2c3e50;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .action-btns {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 12px 35px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .btn-save { background-color: var(--primary); color: white; }
+        .btn-clear { background-color: var(--warning); color: white; }
+        .btn-print { background-color: var(--secondary); color: white; }
+
+        @media print {
+            .no-print { display: none !important; }
+            .container { box-shadow: none; border: none; max-width: 100%; }
+            th { background-color: var(--primary) !important; -webkit-print-color-adjust: exact; }
+            td { -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>جدول توزيع مهام العمل الأسبوعي</h1>
+    
+    <table id="taskTable">
+        <thead>
+            <tr>
+                <th class="day-header">اليوم / المهمة</th>
+                <th>معمل</th>
+                <th>تبرعات</th>
+                <th>مشتقات</th>
+                <th>فيروسات</th>
+                <th>صرف</th>
+                <th>فصل بلازما</th>
+                <th>سيستم</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+
+    <div class="dashboard no-print">
+        <div class="dashboard-header">
+            <div class="input-group">
+                <label>اختر اليوم:</label>
+                <select id="daySelect" onchange="syncFromDashboard()">
+                    <option value="0">السبت</option>
+                    <option value="1">الأحد</option>
+                    <option value="2">الإثنين</option>
+                    <option value="3">الثلاثاء</option>
+                    <option value="4">الأربعاء</option>
+                    <option value="5">الخميس</option>
+                    <option value="6">الجمعة</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>مهمة العمل:</label>
+                <select id="taskSelect" onchange="syncFromDashboard()">
+                    <option value="1">معمل</option>
+                    <option value="2">تبرعات</option>
+                    <option value="3">مشتقات</option>
+                    <option value="4">فيروسات</option>
+                    <option value="5">صرف</option>
+                    <option value="6">فصل بلازما</option>
+                    <option value="7">سيستم</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>إضافة قائم بالعمل مخصص:</label>
+                <input type="text" id="customInput" placeholder="أدخل اسم القائم بالعمل...">
+            </div>
+        </div>
+
+        <div style="text-align: center; color: var(--secondary); font-weight: bold;">اختر القائم بالعمل (يمكنك اختيار أكثر من واحد):</div>
+        
+        <div class="worker-palette" id="workerPalette">
+            </div>
+
+        <div class="action-btns">
+            <button class="btn btn-save" onclick="applyChanges()">تحديث الجدول</button>
+            <button class="btn btn-clear" onclick="clearSelectedCell()">مسح الخلية</button>
+            <button class="btn btn-print" onclick="window.print()">طباعة الجدول</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const workers = {
+        "خالد": "#D6EAF8", "نرمين": "#FADBD8", "جيهان": "#EBDEF0", "بسمة": "#FCF3CF",
+        "الاء عبد النبي": "#D5F5E3", "مها والي": "#F5CBA7", "الاء قاسم": "#A2D9CE",
+        "عبد الله": "#D5DBDB", "اسماعيل": "#F9E79F", "احمد محمود": "#D2B4DE",
+        "حسام": "#AED6F1", "وفاء": "#F1948A", "احمد الحسيني": "#85C1E9"
+    };
+
+    const days = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+    const tbody = document.getElementById('tableBody');
+    const palette = document.getElementById('workerPalette');
+    
+    let selectedWorkersList = [];
+    let currentActiveCell = null;
+
+    // 1. بناء الجدول
+    days.forEach((day, dIdx) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td class="day-header">${day}</td>` + 
+                        Array(7).fill(0).map((_, tIdx) => 
+                        `<td class="worker-cell" data-day="${dIdx}" data-task="${tIdx+1}" onclick="syncFromTable(this)"></td>`).join('');
+        tbody.appendChild(row);
+    });
+
+    // 2. بناء أزرار العمال
+    Object.keys(workers).forEach(name => {
+        const btn = document.createElement('button');
+        btn.className = 'worker-btn';
+        btn.textContent = name;
+        btn.style.borderRight = `5px solid ${workers[name]}`;
+        btn.onclick = function() {
+            if(this.classList.contains('active')) {
+                this.classList.remove('active');
+                this.style.backgroundColor = 'white';
+                selectedWorkersList = selectedWorkersList.filter(n => n !== name);
+            } else {
+                this.classList.add('active');
+                this.style.backgroundColor = workers[name];
+                selectedWorkersList.push(name);
+            }
+        };
+        palette.appendChild(btn);
+    });
+
+    // 3. المزامنة عند الضغط على الجدول
+    function syncFromTable(cell) {
+        if(currentActiveCell) currentActiveCell.classList.remove('selected-cell');
+        currentActiveCell = cell;
+        cell.classList.add('selected-cell');
+
+        // تحديث المنسدلات
+        document.getElementById('daySelect').value = cell.getAttribute('data-day');
+        document.getElementById('taskSelect').value = cell.getAttribute('data-task');
+    }
+
+    // 4. المزامنة عند تغيير المنسدلات
+    function syncFromDashboard() {
+        const dayIdx = document.getElementById('daySelect').value;
+        const taskIdx = document.getElementById('taskSelect').value;
+        
+        const targetCell = tbody.rows[dayIdx].cells[taskIdx];
+        syncFromTable(targetCell);
+    }
+
+    // 5. تطبيق التعديلات
+    function applyChanges() {
+        if(!currentActiveCell) {
+            alert("يرجى اختيار خلية أولاً بالضغط عليها أو عبر القوائم المنسدلة");
+            return;
+        }
+
+        const custom = document.getElementById('customInput').value.trim();
+        let finalNames = [...selectedWorkersList];
+        if(custom) finalNames.push(custom);
+
+        if(finalNames.length === 0) {
+            alert("يرجى اختيار اسم واحد على الأقل");
+            return;
+        }
+
+        currentActiveCell.innerHTML = finalNames.join('<br>');
+        
+        // التلوين
+        if(finalNames.length === 1) {
+            currentActiveCell.style.backgroundColor = workers[finalNames[0]] || "#f0f0f0";
+        } else {
+            currentActiveCell.style.backgroundColor = "#EBEDEF"; // لون للمجموعات
+        }
+
+        clearControls();
+    }
+
+    // 6. مسح الخلية
+    function clearSelectedCell() {
+        if(currentActiveCell) {
+            currentActiveCell.innerHTML = "";
+            currentActiveCell.style.backgroundColor = "white";
+            clearControls();
+        }
+    }
+
+    function clearControls() {
+        selectedWorkersList = [];
+        document.querySelectorAll('.worker-btn').forEach(b => {
+            b.classList.remove('active');
+            b.style.backgroundColor = 'white';
+        });
+        document.getElementById('customInput').value = "";
+        if(currentActiveCell) currentActiveCell.classList.remove('selected-cell');
+        currentActiveCell = null;
+    }
+
+    // اختيار أول خلية تلقائياً عند البدء
+    window.onload = () => syncFromDashboard();
+</script>
+
+</body>
+</html>
